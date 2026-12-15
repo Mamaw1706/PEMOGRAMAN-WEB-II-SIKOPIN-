@@ -263,7 +263,15 @@ Seluruh variabel desain di bawah telah diimplementasikan secara konsisten ke dal
 | **Body Default** | `14px` (0.875rem) | `400` / `500` | `1.5` | Isi tabel, paragraf, label formulir |
 | **Caption / Badge** | `12px` (0.75rem) | `600` (SemiBold) | `1.3` | Status pill, keterangan timestamp, error input |
 
-### 4.3 Komponen UI & Tata Letak
+### 4.3 Spesifikasi Komponen UI (Figma Component Matrix)
+| Komponen | Varian / State | Kelas CSS (`assets/css/style.css`) | Aturan Penggunaan |
+|---|---|---|---|
+| **Button** | Primary, Secondary, Success, Danger, Danger-Outline | `.btn`, `.btn--primary`, `.btn--success`, `.btn--danger-outline` | Aksi utama halaman, tombol Terima/Tolak, dan submit form |
+| **Status Badge** | Success, Warning, Danger, Info, Neutral | `.badge`, `.badge--success`, `.badge--warning`, `.badge--danger` | Menandai status `Aktif`, `Menunggu Verifikasi`, dan `Menunggak` |
+| **KPI Card** | Featured Gradient & Standard Card | `.kpi-card`, `.kpi-card--featured` | Menampilkan ringkasan nominal keuangan di Dashboard |
+| **Form Field** | Default, Focus Ring, Error Validation | `.form-control`, `.form-control--error`, `.form-error` | Input data NIK, nominal Rupiah, dan umpan balik validasi JS |
+| **Modal Dialog** | Standard, Print Receipt, Confirmation | `.modal`, `.modal--open`, `.modal__dialog` | Form transaksi cepat, detail KYC, kuitansi cetak, & template WA |
+
 - **Radius Sudut:** `--radius-md: 10px` (tombol/input), `--radius-lg: 14px` (kartu), `--radius-xl: 18px` (modal dialog).
 - **Elevasi & Bayangan:** Bayangan halus `--shadow-card: 0 1px 3px rgba(21,28,39,0.06), 0 4px 14px rgba(0,66,135,0.04)`.
 - **Grid Breakpoint Responsif:**
@@ -273,11 +281,15 @@ Seluruh variabel desain di bawah telah diimplementasikan secara konsisten ke dal
 
 ---
 
-## 5. Rancangan Skema Data & Persistensi
+## 5. Rancangan Skema Data & Status Database
 
-Saat ini aplikasi menyimpan seluruh state secara persisten di sisi browser menggunakan **`localStorage`** (dengan fallback otomatis ke *seed data* di `assets/js/data.js`), sehingga perubahan yang dilakukan di `index.html`, `pages/form.html`, atau `pages/data-master.html` langsung tersinkronisasi ke `pages/dashboard.html` dan halaman lainnya.
+### 5.1 Status Penyimpanan Saat Ini (`localStorage` Browser)
+- Aplikasi **belum terhubung ke database server eksternal** (seperti PostgreSQL, MySQL, atau Firebase Firestore).
+- Seluruh data disimpan secara lokal di browser menggunakan **`localStorage`** (`kopkita_ksp_state_v2` dan `kopkita_ksp_session_v2`) dengan inisialisasi *seed data* otomatis dari `assets/js/data.js`.
+- Perubahan data (pendaftaran anggota baru, verifikasi Terima/Tolak, transaksi kas, dan pengajuan pinjaman) langsung tersimpan persisten di browser dan sinkron di semua halaman (`index.html` maupun `pages/*.html`) meskipun halaman di-*refresh*.
+- Untuk penggunaan multi-perangkat secara online, struktur skema di bawah siap dimigrasikan ke **Firebase Firestore** atau **PostgreSQL**.
 
-### 5.1 Entitas Data Utama
+### 5.2 Entitas Data Utama (Siap Migrasi Database)
 1. **`members`**: `id`, `memberNo`, `name`, `nik` (16 digit), `email`, `phone`, `joinDate`, `status` (`Aktif` | `Menunggu Verifikasi`), `category`, `skor`, `simpananPokok`, `simpananWajib`, `simpananSukarela`, `totalPinjamanAktif`, `plafonMaksimal`.
 2. **`transactions`**: `id`, `txNo`, `date`, `time`, `memberName`, `memberNo`, `type`, `category`, `amount`, `isNegative`, `channel`, `status`.
 3. **`loanApplications`**: `id`, `memberName`, `memberNo`, `score`, `tenor`, `loanType`, `amount`, `status`.
