@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard Finance &amp; Operasional | KopKita KSP Sejahtera Utama</title>
+    <meta name="description" content="Dashboard keuangan, arus kas, portofolio pinjaman, dan verifikasi anggota KopKita." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/css/style.css" />
+  </head>
+  <body data-page="dashboard">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="app-shell">
+      <!-- Sidebar Navigasi Utama -->
+      <aside id="appSidebar" class="sidebar" aria-label="Navigasi Utama">
+        <div class="sidebar__header">
+          <a href="../index.html" class="brand-mark">
+            <img src="../assets/img/logo-kopkita.svg" alt="Logo KopKita" class="brand-mark__logo" />
+            <div>
+              <div class="brand-mark__title">KopKita</div>
+              <div class="brand-mark__subtitle">KSP Sejahtera Utama</div>
+            </div>
+          </a>
+          <button type="button" id="sidebarCloseBtn" class="sidebar__close-btn" aria-label="Tutup Menu">&times;</button>
+        </div>
+
+        <nav class="sidebar__nav">
+          <div class="sidebar__group-label">Menu Utama</div>
+          <ul class="sidebar__list">
+            <li>
+              <a href="./dashboard.html" class="sidebar__link sidebar__link--active">
+                <span class="sidebar__link-main">Dashboard Finance</span>
+              </a>
+            </li>
+            <li>
+              <a href="./data-master.html" class="sidebar__link">
+                <span class="sidebar__link-main">Data Master Anggota</span>
+                <span class="sidebar__counters">
+                  <span id="sidebarPendingMembers" class="sidebar__badge sidebar__badge--pending">2 Baru</span>
+                  <span id="sidebarTotalMembers" class="sidebar__badge">6</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a href="./form.html" class="sidebar__link">
+                <span class="sidebar__link-main">Formulir &amp; Simulasi</span>
+              </a>
+            </li>
+            <li>
+              <a href="./laporan.html" class="sidebar__link">
+                <span class="sidebar__link-main">Laporan &amp; Penagihan</span>
+              </a>
+            </li>
+          </ul>
+
+          <div class="sidebar__group-label">Akses Anggota</div>
+          <ul class="sidebar__list">
+            <li>
+              <a href="./portal-anggota.html" class="sidebar__link">
+                <span class="sidebar__link-main">Portal Anggota</span>
+              </a>
+            </li>
+            <li>
+              <a href="../index.html" class="sidebar__link">
+                <span class="sidebar__link-main">Halaman Login / Ganti Akun</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="sidebar__footer">
+          <div class="sidebar__user-card">
+            <span id="sidebarUserAvatar" class="avatar-circle avatar-circle--primary">LF</span>
+            <div>
+              <div id="sidebarUserName" class="sidebar__user-name">Muhammad Luqmanul Fikri, S.E.</div>
+              <div id="sidebarUserRole" class="sidebar__user-role">Kepala Operasional</div>
+            </div>
+          </div>
+          <a href="../index.html" class="btn btn--secondary btn--sm btn--block">Keluar Sesi</a>
+        </div>
+      </aside>
+
+      <!-- Workspace Utama -->
+      <div class="main-workspace">
+        <header class="topbar">
+          <div class="topbar__left">
+            <button
+              type="button"
+              id="sidebarToggleBtn"
+              class="topbar__menu-btn"
+              aria-label="Buka Menu Sidebar"
+              aria-expanded="false"
+            >
+              &#9776;
+            </button>
+            <div class="topbar__title-group">
+              <h1 class="topbar__title">Dashboard Finance &amp; Operasional</h1>
+              <p class="topbar__subtitle">Pemantauan arus kas real-time, portofolio dana, dan antrean verifikasi</p>
+            </div>
+          </div>
+
+          <div class="topbar__actions">
+            <div class="topbar__search">
+              <span class="topbar__search-icon" aria-hidden="true">&#128269;</span>
+              <input
+                type="search"
+                id="globalSearchInput"
+                class="topbar__search-input"
+                placeholder="Cari transaksi / anggota..."
+                aria-label="Cari transaksi atau anggota"
+              />
+            </div>
+            <a href="./laporan.html" class="notif-pill" title="Tagihan & Verifikasi Pending">
+              <span>Notifikasi</span>
+              <span id="topbarDueCount" class="notif-pill__count">4</span>
+            </a>
+            <button type="button" id="openQuickTxBtn" class="btn btn--primary btn--sm">+ Transaksi Kas</button>
+          </div>
+        </header>
+
+        <main class="page-content">
+          <!-- Banner Alert Verifikasi Calon Anggota -->
+          <section id="pendingVerificationBanner" class="alert-banner" aria-labelledby="pendingBannerTitle">
+            <div class="alert-banner__header">
+              <div>
+                <h2 id="pendingBannerTitle" class="alert-banner__title">
+                  Permohonan Calon Anggota Menunggu Verifikasi Pengurus
+                </h2>
+                <p class="alert-banner__desc">
+                  Tinjau identitas pendaftar baru dan klik Terima atau Tolak secara langsung.
+                </p>
+              </div>
+              <a href="./data-master.html" class="btn btn--secondary btn--sm">Kelola di Data Master</a>
+            </div>
+            <div id="dashboardPendingList" class="pending-list"></div>
+          </section>
+
+          <!-- Grid 4 KPI Keuangan Utama -->
+          <section class="kpi-grid" aria-label="Ringkasan Keuangan Koperasi">
+            <article class="kpi-card kpi-card--featured">
+              <div class="kpi-card__top">
+                <span class="kpi-card__label">Likuiditas Kas Koperasi</span>
+                <span class="kpi-card__icon" aria-hidden="true">&#128176;</span>
+              </div>
+              <div id="kpiTotalKas" class="kpi-card__value tabular-nums">Rp1.020.000.000</div>
+              <div class="kpi-card__meta">Kas Fisik Teller &amp; Bank Mitra Aktif</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-card__top">
+                <span class="kpi-card__label">Akumulasi Simpanan Anggota</span>
+                <span class="kpi-card__icon" aria-hidden="true">&#127974;</span>
+              </div>
+              <div id="kpiTotalSimpanan" class="kpi-card__value tabular-nums">Rp58.100.000</div>
+              <div class="kpi-card__meta">Pokok, Wajib &amp; Simpanan Sukarela</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-card__top">
+                <span class="kpi-card__label">Baki Debet Pinjaman Aktif</span>
+                <span class="kpi-card__icon" aria-hidden="true">&#128200;</span>
+              </div>
+              <div id="kpiTotalPinjaman" class="kpi-card__value tabular-nums">Rp42.000.000</div>
+              <div class="kpi-card__meta">Kolektibilitas Lancar 97,4%</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-card__top">
+                <span class="kpi-card__label">Total Anggota Koperasi</span>
+                <span class="kpi-card__icon" aria-hidden="true">&#128101;</span>
+              </div>
+              <div id="kpiTotalAnggota" class="kpi-card__value tabular-nums">6 Anggota</div>
+              <div id="kpiAnggotaMeta" class="kpi-card__meta">4 Aktif • 2 Menunggu Verifikasi</div>
+            </article>
+          </section>
+
+          <!-- Grid Grafik Finansial Interaktif -->
+          <section class="grid-charts" aria-label="Visualisasi Grafik Keuangan">
+            <article class="card">
+              <header class="card__header">
+                <div>
+                  <h2 class="card__title">Grafik Arus Kas Bulanan (Masuk vs Keluar)</h2>
+                  <p class="card__subtitle">Arahkan kursor pada batang grafik untuk melihat detail nominal Rupiah</p>
+                </div>
+                <div class="tab-pills" role="group" aria-label="Rentang Waktu Grafik">
+                  <button type="button" class="tab-pill tab-pill--active" data-chart-range="6m">6 Bulan</button>
+                  <button type="button" class="tab-pill" data-chart-range="12m">12 Bulan</button>
+                </div>
+              </header>
+              <div class="chart-canvas-wrap">
+                <canvas id="cashflowChart" class="chart-canvas"></canvas>
+                <div id="cashflowTooltip" class="chart-tooltip"></div>
+              </div>
+              <div class="chart-legend">
+                <span class="chart-legend__item">
+                  <span class="chart-legend__dot" style="background-color: #004287;"></span>Kas Masuk (Simpanan &amp; Angsuran)
+                </span>
+                <span class="chart-legend__item">
+                  <span class="chart-legend__dot" style="background-color: #4cc373;"></span>Kas Keluar (Pencairan &amp; Operasional)
+                </span>
+              </div>
+            </article>
+
+            <article class="card">
+              <header class="card__header">
+                <div>
+                  <h2 class="card__title">Komposisi Portofolio Dana</h2>
+                  <p class="card__subtitle">Proporsi simpanan &amp; penyaluran kredit aktual</p>
+                </div>
+              </header>
+              <div class="chart-canvas-wrap">
+                <canvas id="portfolioChart" class="chart-canvas"></canvas>
+                <div id="portfolioTooltip" class="chart-tooltip"></div>
+              </div>
+              <div class="chart-legend">
+                <span class="chart-legend__item"><span class="chart-legend__dot" style="background-color: #1e5aa8;"></span>Pokok</span>
+                <span class="chart-legend__item"><span class="chart-legend__dot" style="background-color: #004287;"></span>Wajib</span>
+                <span class="chart-legend__item"><span class="chart-legend__dot" style="background-color: #006e2b;"></span>Sukarela</span>
+                <span class="chart-legend__item"><span class="chart-legend__dot" style="background-color: #d97706;"></span>Pinjaman</span>
+              </div>
+            </article>
+          </section>
+
+          <!-- Antrean Pinjaman & Mutasi Transaksi Terkini -->
+          <section class="grid-two-col" aria-label="Operasional Harian">
+            <article class="card">
+              <header class="card__header">
+                <div>
+                  <h2 class="card__title">Antrean Pengajuan Pinjaman</h2>
+                  <p class="card__subtitle">Verifikasi analisis kredit dan pencairan dana</p>
+                </div>
+                <a href="./form.html" class="btn btn--secondary btn--sm">+ Ajukan Baru</a>
+              </header>
+              <div class="table-responsive">
+                <table class="data-table" style="min-width: 520px;">
+                  <thead>
+                    <tr>
+                      <th>Anggota</th>
+                      <th>Produk / Tenor</th>
+                      <th>Nominal</th>
+                      <th>Status</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboardLoanQueueBody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <header class="card__header">
+                <div>
+                  <h2 class="card__title">Mutasi Kas Terkini</h2>
+                  <p class="card__subtitle">Catatan transaksi terbaru beserta cetak kuitansi resmi</p>
+                </div>
+                <a href="./laporan.html" class="btn btn--secondary btn--sm">Lihat Semua</a>
+              </header>
+              <div class="table-responsive">
+                <table class="data-table" style="min-width: 520px;">
+                  <thead>
+                    <tr>
+                      <th>No. Transaksi</th>
+                      <th>Anggota &amp; Keterangan</th>
+                      <th>Nominal</th>
+                      <th>Status</th>
+                      <th>Bukti</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashboardTxBody"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+        </main>
+
+        <footer class="page-footer">
+          <span>KopKita — KSP Sejahtera Utama</span>
+          <span>Pengurus Aktif: Muhammad Luqmanul Fikri, S.E.</span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Modal Transaksi Kas Cepat -->
+    <div id="quickTxModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="quickTxTitle" aria-hidden="true">
+      <div class="modal__dialog">
+        <div class="modal__header">
+          <h3 id="quickTxTitle" class="modal__title">Catat Transaksi Kas Baru</h3>
+          <button type="button" class="modal__close" data-close-modal="quickTxModal" aria-label="Tutup">&times;</button>
+        </div>
+        <form id="quickTxForm" novalidate>
+          <div class="modal__body">
+            <div class="form-group">
+              <label for="quickTxMember" class="form-label">Pilih Anggota Aktif</label>
+              <select id="quickTxMember" class="form-control"></select>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="quickTxCategory" class="form-label">Jenis Transaksi</label>
+                <select id="quickTxCategory" class="form-control">
+                  <option value="simpanan-wajib">Setoran Simpanan Wajib</option>
+                  <option value="simpanan-sukarela">Setoran Simpanan Sukarela</option>
+                  <option value="simpanan-pokok">Setoran Simpanan Pokok</option>
+                  <option value="angsuran">Pembayaran Angsuran</option>
+                  <option value="pencairan">Pencairan Pinjaman</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="quickTxChannel" class="form-label">Saluran Pembayaran</label>
+                <select id="quickTxChannel" class="form-control">
+                  <option value="Tunai Teller Pusat">Tunai Teller Pusat</option>
+                  <option value="Transfer Bank BCA">Transfer Bank BCA</option>
+                  <option value="Transfer Bank Mandiri">Transfer Bank Mandiri</option>
+                  <option value="QRIS KopKita Mobile">QRIS KopKita Mobile</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="quickTxAmount" class="form-label">Nominal (Rp) <span>*</span></label>
+              <input type="number" id="quickTxAmount" class="form-control" min="10000" step="10000" placeholder="Contoh: 250000" required />
+              <span id="quickTxAmountError" class="form-error"></span>
+            </div>
+            <div class="form-group">
+              <label for="quickTxNotes" class="form-label">Catatan Tambahan</label>
+              <input type="text" id="quickTxNotes" class="form-control" placeholder="Opsional: keterangan periode atau bulan" />
+            </div>
+          </div>
+          <div class="modal__footer">
+            <button type="button" class="btn btn--secondary" data-close-modal="quickTxModal">Batal</button>
+            <button type="submit" class="btn btn--primary">Simpan Transaksi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Kuitansi Resmi -->
+    <div id="receiptModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="receiptTitle" aria-hidden="true">
+      <div class="modal__dialog">
+        <div class="modal__header">
+          <h3 id="receiptTitle" class="modal__title">Kuitansi Transaksi Digital</h3>
+          <button type="button" class="modal__close" data-close-modal="receiptModal" aria-label="Tutup">&times;</button>
+        </div>
+        <div id="receiptModalBody" class="modal__body"></div>
+        <div class="modal__footer">
+          <button type="button" class="btn btn--secondary" data-close-modal="receiptModal">Tutup</button>
+          <button type="button" class="btn btn--primary" onclick="window.print()">Cetak Kuitansi</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="../assets/js/app.js"></script>
+  </body>
+</html>

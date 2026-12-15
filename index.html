@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KopKita - KSP Sejahtera Utama | Login Admin &amp; Portal Anggota</title>
+    <meta
+      name="description"
+      content="Aplikasi Manajemen dan Dashboard Operasional Koperasi Simpan Pinjam KopKita: pemantauan kas, simpan pinjam, data anggota, dan laporan keuangan."
+    />
+    <meta property="og:title" content="KopKita - KSP Sejahtera Utama" />
+    <meta
+      property="og:description"
+      content="Aplikasi Manajemen dan Dashboard Operasional Koperasi Simpan Pinjam KopKita: pemantauan kas, simpan pinjam, data anggota, dan laporan keuangan."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./assets/css/style.css" />
+  </head>
+  <body data-page="login" class="login-shell">
+    <header class="login-topbar">
+      <div class="brand-mark">
+        <img src="./assets/img/logo-kopkita.svg" alt="Logo KopKita" class="brand-mark__logo" />
+        <div>
+          <div class="brand-mark__title">KopKita</div>
+          <div class="brand-mark__subtitle">KSP Sejahtera Utama</div>
+        </div>
+      </div>
+      <nav aria-label="Tautan Cepat">
+        <a href="./pages/dashboard.html" class="btn btn--secondary btn--sm">Masuk Dashboard Pengurus</a>
+      </nav>
+    </header>
+
+    <main class="login-main">
+      <!-- Kolom Kiri: Profil Koperasi & Statistik Aktual -->
+      <section aria-labelledby="heroHeading">
+        <span class="login-hero__badge">Sistem Informasi Keuangan Koperasi</span>
+        <h1 id="heroHeading" class="login-hero__title">
+          Tata Kelola Simpan Pinjam yang Modern, Transparan &amp; Akuntabel
+        </h1>
+        <p class="login-hero__desc">
+          Platform terpadu untuk Kepala Operasional, Pengurus, serta Anggota aktif KSP Sejahtera Utama dalam memantau arus kas, pengajuan kredit, dan verifikasi keanggotaan.
+        </p>
+
+        <ul class="login-feature-list">
+          <li class="login-feature-item">
+            <span class="login-feature-icon" aria-hidden="true">01</span>
+            <div>
+              <strong>Dashboard Finance &amp; Grafik Real-Time</strong>
+              <p class="card__subtitle">Pantau arus kas masuk-keluar dan komposisi portofolio simpanan secara visual.</p>
+            </div>
+          </li>
+          <li class="login-feature-item">
+            <span class="login-feature-icon" aria-hidden="true">02</span>
+            <div>
+              <strong>Verifikasi Calon Anggota KYC</strong>
+              <p class="card__subtitle">Calon anggota mendaftar mandiri, lalu Pengurus menerima atau menolak langsung.</p>
+            </div>
+          </li>
+          <li class="login-feature-item">
+            <span class="login-feature-icon" aria-hidden="true">03</span>
+            <div>
+              <strong>Kalkulator Angsuran &amp; Kuitansi Digital</strong>
+              <p class="card__subtitle">Simulasi bunga pinjaman otomatis beserta cetak bukti kas resmi.</p>
+            </div>
+          </li>
+        </ul>
+
+        <section aria-label="Ringkasan Anggota Terdaftar" class="login-stats">
+          <article class="login-stat-box">
+            <div id="loginStatTotal" class="login-stat-box__num tabular-nums">6</div>
+            <div class="login-stat-box__label">Total Terdaftar</div>
+          </article>
+          <article class="login-stat-box">
+            <div id="loginStatActive" class="login-stat-box__num tabular-nums">4</div>
+            <div class="login-stat-box__label">Anggota Aktif</div>
+          </article>
+          <article class="login-stat-box">
+            <div id="loginStatPending" class="login-stat-box__num tabular-nums">2</div>
+            <div class="login-stat-box__label">Menunggu Verifikasi</div>
+          </article>
+        </section>
+      </section>
+
+      <!-- Kolom Kanan: Kartu Autentikasi Multi-Tab -->
+      <section class="auth-card" aria-labelledby="authCardTitle">
+        <h2 id="authCardTitle" class="card__title" style="margin-bottom: 4px;">Akses Portal KopKita</h2>
+        <p class="card__subtitle" style="margin-bottom: 16px;">
+          Pilih mode masuk sebagai Admin Pengurus, Anggota, atau Daftar Baru.
+        </p>
+
+        <div class="auth-tabs" role="tablist" aria-label="Mode Autentikasi">
+          <button type="button" class="auth-tab auth-tab--active" data-auth-tab="quick" role="tab">
+            Akses Cepat
+          </button>
+          <button type="button" class="auth-tab" data-auth-tab="manual" role="tab">
+            Login Manual
+          </button>
+          <button type="button" class="auth-tab" data-auth-tab="register" role="tab">
+            Daftar Anggota
+          </button>
+        </div>
+
+        <!-- Tab 1: Login Cepat Sesuai Data Terdaftar -->
+        <div data-auth-panel="quick">
+          <p class="sidebar__group-label" style="padding-left: 0;">Pengurus / Admin Operasional</p>
+          <button type="button" id="btnLoginAdminQuick" class="account-picker-btn" style="margin-bottom: 16px; border-color: #004287;">
+            <div class="member-cell">
+              <span class="avatar-circle avatar-circle--primary">LF</span>
+              <div>
+                <div class="member-cell__name">Muhammad Luqmanul Fikri, S.E.</div>
+                <div class="member-cell__sub">Kepala Operasional • Akses Penuh Admin</div>
+              </div>
+            </div>
+            <span class="badge badge--info">Admin</span>
+          </button>
+
+          <p id="loginMemberCountLabel" class="sidebar__group-label" style="padding-left: 0;">
+            Anggota Koperasi Terdaftar (6)
+          </p>
+          <div id="quickMemberList" class="account-picker-list"></div>
+        </div>
+
+        <!-- Tab 2: Form Login Manual dengan Validasi -->
+        <div data-auth-panel="manual" style="display: none;">
+          <form id="manualLoginForm" novalidate>
+            <div class="form-group">
+              <label for="loginRole" class="form-label">Peran Akun</label>
+              <select id="loginRole" class="form-control">
+                <option value="pengurus">Pengurus / Admin (Muhammad Luqmanul Fikri, S.E.)</option>
+                <option value="anggota">Anggota Koperasi</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="loginEmail" class="form-label">Email Terdaftar <span>*</span></label>
+              <input
+                type="email"
+                id="loginEmail"
+                class="form-control"
+                placeholder="contoh: natan@email.com"
+                value="muhammad.luqmanulfikri@kopkita.id"
+                required
+              />
+              <span id="loginEmailError" class="form-error"></span>
+            </div>
+            <div class="form-group">
+              <label for="loginPassword" class="form-label">Kata Sandi <span>*</span></label>
+              <input
+                type="password"
+                id="loginPassword"
+                class="form-control"
+                placeholder="Minimal 4 karakter"
+                value="kopkita2025"
+                required
+              />
+              <span id="loginPasswordError" class="form-error"></span>
+            </div>
+            <button type="submit" class="btn btn--primary btn--block">Masuk ke Aplikasi</button>
+          </form>
+        </div>
+
+        <!-- Tab 3: Pendaftaran Calon Anggota Baru -->
+        <div data-auth-panel="register" style="display: none;">
+          <form id="registerMemberForm" novalidate>
+            <div class="form-group">
+              <label for="regName" class="form-label">Nama Lengkap Sesuai KTP <span>*</span></label>
+              <input type="text" id="regName" class="form-control" placeholder="Masukkan nama lengkap" required />
+              <span id="regNameError" class="form-error"></span>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="regNik" class="form-label">NIK (16 Digit) <span>*</span></label>
+                <input type="text" id="regNik" maxlength="16" class="form-control" placeholder="3201xxxxxxxxxxxx" required />
+                <span id="regNikError" class="form-error"></span>
+              </div>
+              <div class="form-group">
+                <label for="regPhone" class="form-label">Nomor WhatsApp <span>*</span></label>
+                <input type="tel" id="regPhone" class="form-control" placeholder="0812xxxxxxxx" required />
+                <span id="regPhoneError" class="form-error"></span>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="regEmail" class="form-label">Alamat Email <span>*</span></label>
+                <input type="email" id="regEmail" class="form-control" placeholder="nama@email.com" required />
+                <span id="regEmailError" class="form-error"></span>
+              </div>
+              <div class="form-group">
+                <label for="regCategory" class="form-label">Kategori Anggota</label>
+                <select id="regCategory" class="form-control">
+                  <option value="biasa">Anggota Biasa</option>
+                  <option value="luar-biasa">Anggota Luar Biasa</option>
+                </select>
+              </div>
+            </div>
+            <p class="form-hint" style="margin-bottom: 14px;">
+              Simpanan Pokok awal Rp250.000. Pendaftaran berstatus <strong>Menunggu Verifikasi</strong> hingga disetujui Admin.
+            </p>
+            <button type="submit" class="btn btn--success btn--block">Ajukan Pendaftaran Anggota</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <span>&copy; 2025 KopKita — KSP Sejahtera Utama. Kepala Operasional: Muhammad Luqmanul Fikri, S.E.</span>
+      <a href="./docs/perancangan.md" style="color: #004287; font-weight: 600;">Dokumentasi Milestone 1 (perancangan.md)</a>
+    </footer>
+
+    <!-- Modal Pemberitahuan Akun Menunggu Verifikasi -->
+    <div id="pendingNoticeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pendingModalTitle" aria-hidden="true">
+      <div class="modal__dialog">
+        <div class="modal__header">
+          <h3 id="pendingModalTitle" class="modal__title">Menunggu Verifikasi Pengurus</h3>
+          <button type="button" class="modal__close" data-close-modal="pendingNoticeModal" aria-label="Tutup">&times;</button>
+        </div>
+        <div class="modal__body">
+          <p style="margin-bottom: 10px;">
+            Akun <strong id="pendingMemberNameModal">Calon Anggota</strong> saat ini masih berstatus
+            <span class="badge badge--warning">Menunggu Verifikasi</span>.
+          </p>
+          <p class="card__subtitle">
+            Silakan login sebagai Admin Pengurus (<strong>Muhammad Luqmanul Fikri, S.E.</strong>) untuk menerima atau menolak permohonan keanggotaan pada halaman Data Master.
+          </p>
+        </div>
+        <div class="modal__footer">
+          <button type="button" class="btn btn--secondary" data-close-modal="pendingNoticeModal">Tutup</button>
+          <button type="button" id="btnAdminVerifyFromModal" class="btn btn--primary">Masuk Admin &amp; Verifikasi</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./assets/js/app.js"></script>
+  </body>
+</html>

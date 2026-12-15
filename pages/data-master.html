@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data Master Anggota &amp; Verifikasi | KopKita KSP Sejahtera Utama</title>
+    <meta name="description" content="Manajemen data master anggota koperasi, simpanan, dan verifikasi calon anggota baru." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/css/style.css" />
+  </head>
+  <body data-page="data-master">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+    <div class="app-shell">
+      <aside id="appSidebar" class="sidebar" aria-label="Navigasi Utama">
+        <div class="sidebar__header">
+          <a href="../index.html" class="brand-mark">
+            <img src="../assets/img/logo-kopkita.svg" alt="Logo KopKita" class="brand-mark__logo" />
+            <div>
+              <div class="brand-mark__title">KopKita</div>
+              <div class="brand-mark__subtitle">KSP Sejahtera Utama</div>
+            </div>
+          </a>
+          <button type="button" id="sidebarCloseBtn" class="sidebar__close-btn" aria-label="Tutup Menu">&times;</button>
+        </div>
+
+        <nav class="sidebar__nav">
+          <div class="sidebar__group-label">Menu Utama</div>
+          <ul class="sidebar__list">
+            <li>
+              <a href="./dashboard.html" class="sidebar__link">
+                <span class="sidebar__link-main">Dashboard Finance</span>
+              </a>
+            </li>
+            <li>
+              <a href="./data-master.html" class="sidebar__link sidebar__link--active">
+                <span class="sidebar__link-main">Data Master Anggota</span>
+                <span class="sidebar__counters">
+                  <span id="sidebarPendingMembers" class="sidebar__badge sidebar__badge--pending">2 Baru</span>
+                  <span id="sidebarTotalMembers" class="sidebar__badge">6</span>
+                </span>
+              </a>
+            </li>
+            <li>
+              <a href="./form.html" class="sidebar__link">
+                <span class="sidebar__link-main">Formulir &amp; Simulasi</span>
+              </a>
+            </li>
+            <li>
+              <a href="./laporan.html" class="sidebar__link">
+                <span class="sidebar__link-main">Laporan &amp; Penagihan</span>
+              </a>
+            </li>
+          </ul>
+
+          <div class="sidebar__group-label">Akses Anggota</div>
+          <ul class="sidebar__list">
+            <li>
+              <a href="./portal-anggota.html" class="sidebar__link">
+                <span class="sidebar__link-main">Portal Anggota</span>
+              </a>
+            </li>
+            <li>
+              <a href="../index.html" class="sidebar__link">
+                <span class="sidebar__link-main">Halaman Login / Ganti Akun</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+
+        <div class="sidebar__footer">
+          <div class="sidebar__user-card">
+            <span id="sidebarUserAvatar" class="avatar-circle avatar-circle--primary">LF</span>
+            <div>
+              <div id="sidebarUserName" class="sidebar__user-name">Muhammad Luqmanul Fikri, S.E.</div>
+              <div id="sidebarUserRole" class="sidebar__user-role">Kepala Operasional</div>
+            </div>
+          </div>
+          <a href="../index.html" class="btn btn--secondary btn--sm btn--block">Keluar Sesi</a>
+        </div>
+      </aside>
+
+      <div class="main-workspace">
+        <header class="topbar">
+          <div class="topbar__left">
+            <button type="button" id="sidebarToggleBtn" class="topbar__menu-btn" aria-label="Buka Menu Sidebar" aria-expanded="false">&#9776;</button>
+            <div class="topbar__title-group">
+              <h1 class="topbar__title">Data Master Anggota &amp; Verifikasi</h1>
+              <p class="topbar__subtitle">Daftar anggota resmi KSP Sejahtera Utama serta persetujuan pendaftar baru</p>
+            </div>
+          </div>
+
+          <div class="topbar__actions">
+            <div class="topbar__search">
+              <span class="topbar__search-icon" aria-hidden="true">&#128269;</span>
+              <input type="search" id="globalSearchInput" class="topbar__search-input" placeholder="Cari nama atau NIK..." />
+            </div>
+            <button type="button" id="btnOpenAddMember" class="btn btn--primary btn--sm">+ Tambah Anggota</button>
+          </div>
+        </header>
+
+        <main class="page-content">
+          <!-- Ringkasan Statistik Keanggotaan -->
+          <section class="login-stats" aria-label="Statistik Keanggotaan">
+            <article class="card">
+              <div class="kpi-card__label">Total Terdaftar di Sistem</div>
+              <div id="masterTotalCount" class="kpi-card__value tabular-nums" style="color: #004287;">6</div>
+              <p class="card__subtitle">Disesuaikan otomatis dengan data koperasi</p>
+            </article>
+            <article class="card">
+              <div class="kpi-card__label">Anggota Berstatus Aktif</div>
+              <div id="masterActiveCount" class="kpi-card__value tabular-nums" style="color: #006e2b;">4</div>
+              <p class="card__subtitle">Memiliki hak akses Portal &amp; Pinjaman</p>
+            </article>
+            <article class="card">
+              <div class="kpi-card__label">Menunggu Verifikasi Admin</div>
+              <div id="masterPendingCount" class="kpi-card__value tabular-nums" style="color: #b45309;">2</div>
+              <p class="card__subtitle">Siap diterima atau ditolak pengurus</p>
+            </article>
+          </section>
+
+          <!-- Tabel Data Master Anggota -->
+          <section class="card" aria-labelledby="masterTableHeading">
+            <div class="filter-toolbar">
+              <div>
+                <h2 id="masterTableHeading" class="card__title">Direktori Anggota Koperasi</h2>
+                <p class="card__subtitle">Klik tombol Terima / Tolak untuk memverifikasi calon anggota baru</p>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+                <div class="tab-pills" role="tablist" aria-label="Filter Status Anggota">
+                  <button type="button" class="tab-pill tab-pill--active" data-master-filter="semua">Semua</button>
+                  <button type="button" class="tab-pill" data-master-filter="aktif">Aktif</button>
+                  <button type="button" class="tab-pill" data-master-filter="pending">Menunggu Verifikasi</button>
+                </div>
+                <input
+                  type="search"
+                  id="masterSearchInput"
+                  class="form-control"
+                  style="width: 220px; padding: 7px 11px;"
+                  placeholder="Filter nama / no. anggota..."
+                  aria-label="Filter daftar anggota"
+                />
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Anggota &amp; NIK</th>
+                    <th>Kontak</th>
+                    <th>Total Simpanan</th>
+                    <th>Pinjaman Aktif</th>
+                    <th>Status</th>
+                    <th>Aksi Pengurus</th>
+                  </tr>
+                </thead>
+                <tbody id="masterMembersBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+
+        <footer class="page-footer">
+          <span>KopKita — Data Master KSP Sejahtera Utama</span>
+          <span>Verifikator: Muhammad Luqmanul Fikri, S.E.</span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Modal Detail & Verifikasi Anggota -->
+    <div id="memberDetailModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="memberDetailTitle" aria-hidden="true">
+      <div class="modal__dialog">
+        <div class="modal__header">
+          <h3 id="memberDetailTitle" class="modal__title">Rincian Profil &amp; Berkas KYC</h3>
+          <button type="button" class="modal__close" data-close-modal="memberDetailModal" aria-label="Tutup">&times;</button>
+        </div>
+        <div id="memberDetailBody" class="modal__body"></div>
+        <div class="modal__footer">
+          <button type="button" class="btn btn--secondary" data-close-modal="memberDetailModal">Tutup</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Tambah Anggota Baru -->
+    <div id="addMemberModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="addMemberTitle" aria-hidden="true">
+      <div class="modal__dialog">
+        <div class="modal__header">
+          <h3 id="addMemberTitle" class="modal__title">Registrasi Anggota Baru</h3>
+          <button type="button" class="modal__close" data-close-modal="addMemberModal" aria-label="Tutup">&times;</button>
+        </div>
+        <form id="addMemberForm" novalidate>
+          <div class="modal__body">
+            <div class="form-group">
+              <label for="addMemberName" class="form-label">Nama Lengkap <span>*</span></label>
+              <input type="text" id="addMemberName" class="form-control" placeholder="Nama lengkap calon anggota" required />
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="addMemberNik" class="form-label">NIK (16 Digit) <span>*</span></label>
+                <input type="text" id="addMemberNik" maxlength="16" class="form-control" placeholder="3201xxxxxxxxxxxx" required />
+              </div>
+              <div class="form-group">
+                <label for="addMemberPhone" class="form-label">Nomor WhatsApp <span>*</span></label>
+                <input type="tel" id="addMemberPhone" class="form-control" placeholder="0812xxxxxxxx" required />
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="addMemberEmail" class="form-label">Email <span>*</span></label>
+                <input type="email" id="addMemberEmail" class="form-control" placeholder="anggota@email.com" required />
+              </div>
+              <div class="form-group">
+                <label for="addMemberStatus" class="form-label">Status Awal</label>
+                <select id="addMemberStatus" class="form-control">
+                  <option value="Aktif">Langsung Aktif</option>
+                  <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                </select>
+              </div>
+            </div>
+            <span id="addMemberFormError" class="form-error"></span>
+          </div>
+          <div class="modal__footer">
+            <button type="button" class="btn btn--secondary" data-close-modal="addMemberModal">Batal</button>
+            <button type="submit" class="btn btn--primary">Simpan Anggota</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="../assets/js/app.js"></script>
+  </body>
+</html>
