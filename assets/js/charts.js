@@ -1,409 +1,260 @@
 /* ==========================================================================
-   KopKita (KSP Sejahtera Utama) - Interactive Finance Charts Module
-   Menggunakan HTML5 Canvas dengan dukungan HiDPI & Tooltip Interaktif
+   KopKita - Grafik ringan berbasis SVG (tanpa library)
+   - Bar chart arus kas (masuk vs keluar) dari state transaksi
+   - Donut komposisi portofolio dari saldo anggota
+   - Line chart tren simpanan kumulatif
+   - Redraw otomatis lewat ResizeObserver, tooltip interaktif
    ========================================================================== */
 
-import { formatRupiah } from './data.js';
+import { formatRupiah, formatCompactRupiah, escapeHtml } from './data.js';
 
-const CASHFLOW_SERIES = {
-  '6m': [
-    { label: 'Apr', masuk: 145000000, keluar: 92000000 },
-    { label: 'Mei', masuk: 162000000, keluar: 118000000 },
-    { label: 'Jun', masuk: 178000000, keluar: 105000000 },
-    { label: 'Jul', masuk: 194000000, keluar: 132000000 },
-    { label: 'Agu', masuk: 215000000, keluar: 141000000 },
-    { label: 'Sep', masuk: 248000000, keluar: 128000000 },
-  ],
-  '12m': [
-    { label: 'Okt', masuk: 110000000, keluar: 85000000 },
-    { label: 'Nov', masuk: 124000000, keluar: 79000000 },
-    { label: 'Des', masuk: 138000000, keluar: 96000000 },
-    { label: 'Jan', masuk: 131000000, keluar: 88000000 },
-    { label: 'Feb', masuk: 142000000, keluar: 94000000 },
-    { label: 'Mar', masuk: 155000000, keluar: 102000000 },
-    { label: 'Apr', masuk: 145000000, keluar: 92000000 },
-    { label: 'Mei', masuk: 162000000, keluar: 118000000 },
-    { label: 'Jun', masuk: 178000000, keluar: 105000000 },
-    { label: 'Jul', masuk: 194000000, keluar: 132000000 },
-    { label: 'Agu', masuk: 215000000, keluar: 141000000 },
-    { label: 'Sep', masuk: 248000000, keluar: 128000000 },
-  ],
-};
+const NS = 'http://www.w3.org/2000/svg';
 
-function setupCanvas(canvas) {
-  const rect = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : canvas.getBoundingClientRect();
-  const width = Math.max(rect.width || 560, 280);
-  const height = Math.max(rect.height || 260, 200);
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  return { ctx, width, height };
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
 }
 
-/**
- * Grafik Batang Berkelompok: Arus Kas Masuk vs Kas Keluar
- */
-export function renderCashflowChart(canvasId, tooltipId, rangeKey = '6m') {
-  const canvas = document.getElementById(canvasId);
-  const tooltip = document.getElementById(tooltipId);
-  if (!canvas || !(canvas instanceof HTMLCanvasElement)) return;
+function observeResize(target, draw) {
+  if (!target) return;
+  let raf = 0;
+  const ro = new ResizeObserver(() => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(draw);
+  });
+  ro.observe(target);
+  draw();
+}
 
-  const data = CASHFLOW_SERIES[rangeKey] || CASHFLOW_SERIES['6m'];
-  const hitZones = [];
+function tooltipFor(id) {
+  return document.getElementById(id);
+}
 
-  const draw = (hoverIndex = -1) => {
-    const { ctx, width, height } = setupCanvas(canvas);
-    if (!ctx) return;
+function showTooltip(tip, x, y, html) {
+  if (!tip) return;
+  tip.innerHTML = html;
+  tip.style.left = `${Math.max(8, x)}px`;
+  tip.style.top = `${Math.max(8, y)}px`;
+  tip.classList.add('chart-tooltip--visible');
+}
 
-    ctx.clearRect(0, 0, width, height);
-    hitZones.length = 0;
+function hideTooltip(tip) {
+  if (tip) tip.classList.remove('chart-tooltip--visible');
+}
 
-    const padLeft = 56;
-    const padRight = 18;
-    const padTop = 20;
-    const padBottom = 34;
-    const chartW = width - padLeft - padRight;
-    const chartH = height - padTop - padBottom;
+/* --------------------------------------------------------------------------
+   Bar chart: arus kas bulanan
+   -------------------------------------------------------------------------- */
+export function renderCashflowChart(containerId, tooltipId, data = []) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  const tip = tooltipFor(tooltipId);
 
-    const maxVal = Math.max(...data.flatMap((d) => [d.masuk, d.keluar])) * 1.15;
+  const draw = () => {
+    const width = box.clientWidth || 560;
+    const height = box.clientHeight || 260;
+    const pad = { top: 18, right: 12, bottom: 30, left: 52 };
+    const w = Math.max(200, width - pad.left - pad.right);
+    const h = Math.max(120, height - pad.top - pad.bottom);
+    const maxVal = Math.max(1, ...data.flatMap((d) => [d.masuk, d.keluar])) * 1.15;
+    const groupW = w / Math.max(1, data.length);
+    const barW = Math.min(18, Math.max(5, groupW * 0.24));
 
-    // Grid horizontal lines
-    ctx.strokeStyle = '#e7eefe';
-    ctx.lineWidth = 1;
-    ctx.fillStyle = '#737782';
-    ctx.font = '11px Inter, sans-serif';
-    ctx.textAlign = 'right';
+    const svg = svgEl('svg', { width: '100%', height: '100%', viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Grafik arus kas bulanan' });
 
-    const steps = 4;
-    for (let i = 0; i <= steps; i++) {
-      const y = padTop + chartH - (chartH / steps) * i;
-      const valM = Math.round(((maxVal / steps) * i) / 1000000);
-      ctx.beginPath();
-      ctx.moveTo(padLeft, y);
-      ctx.lineTo(width - padRight, y);
-      ctx.stroke();
-      ctx.fillText(`${valM} jt`, padLeft - 8, y + 4);
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.top + h - (h / 4) * i;
+      svg.append(svgEl('line', { x1: pad.left, y1: y, x2: width - pad.right, y2: y, stroke: 'var(--border)', 'stroke-width': 1 }));
+      const label = svgEl('text', { x: pad.left - 8, y: y + 3.5, 'text-anchor': 'end', 'font-size': 9.5, fill: 'var(--text-subtle)' });
+      label.textContent = formatCompactRupiah((maxVal / 4) * i);
+      svg.append(label);
     }
 
-    const groupW = chartW / data.length;
-    const barW = Math.min(20, Math.max(8, groupW * 0.28));
-    const gap = Math.max(4, barW * 0.25);
+    data.forEach((d, i) => {
+      const gx = pad.left + groupW * i;
+      const cx = gx + groupW / 2;
+      const hIn = (d.masuk / maxVal) * h;
+      const hOut = (d.keluar / maxVal) * h;
 
-    data.forEach((item, idx) => {
-      const centerX = padLeft + groupW * idx + groupW / 2;
-      const hMasuk = (item.masuk / maxVal) * chartH;
-      const hKeluar = (item.keluar / maxVal) * chartH;
+      const inRect = svgEl('rect', { x: cx - barW - 2, y: pad.top + h - hIn, width: barW, height: Math.max(0, hIn), rx: 3, fill: 'var(--primary)' });
+      const outRect = svgEl('rect', { x: cx + 2, y: pad.top + h - hOut, width: barW, height: Math.max(0, hOut), rx: 3, fill: 'var(--success)' });
+      inRect.setAttribute('opacity', '0.92');
+      outRect.setAttribute('opacity', '0.85');
+      svg.append(inRect, outRect);
 
-      const xMasuk = centerX - barW - gap / 2;
-      const yMasuk = padTop + chartH - hMasuk;
-      const xKeluar = centerX + gap / 2;
-      const yKeluar = padTop + chartH - hKeluar;
+      const label = svgEl('text', { x: cx, y: height - 9, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--text-subtle)' });
+      label.textContent = d.label;
+      svg.append(label);
 
-      if (hoverIndex === idx) {
-        ctx.fillStyle = 'rgba(0, 66, 135, 0.06)';
-        ctx.fillRect(padLeft + groupW * idx + 2, padTop, groupW - 4, chartH);
-      }
-
-      // Bar Kas Masuk
-      ctx.fillStyle = hoverIndex === idx ? '#00336b' : '#004287';
-      drawRoundedRect(ctx, xMasuk, yMasuk, barW, hMasuk, 4);
-
-      // Bar Kas Keluar
-      ctx.fillStyle = hoverIndex === idx ? '#006e2b' : '#4cc373';
-      drawRoundedRect(ctx, xKeluar, yKeluar, barW, hKeluar, 4);
-
-      // Label Bulan
-      ctx.fillStyle = hoverIndex === idx ? '#004287' : '#424751';
-      ctx.font = hoverIndex === idx ? '600 11px Inter, sans-serif' : '500 11px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(item.label, centerX, height - 10);
-
-      hitZones.push({
-        idx,
-        x1: padLeft + groupW * idx,
-        x2: padLeft + groupW * (idx + 1),
-        item,
-      });
+      const hit = svgEl('rect', { x: gx, y: pad.top, width: groupW, height: h, fill: 'transparent', tabindex: 0, role: 'button', 'aria-label': `${d.label}: masuk ${formatRupiah(d.masuk)}, keluar ${formatRupiah(d.keluar)}` });
+      const showTip = () => {
+        inRect.setAttribute('opacity', '1');
+        outRect.setAttribute('opacity', '1');
+        showTooltip(tip, gx + 8, 6, `<strong>${escapeHtml(d.label)}</strong><br/>Kas masuk: ${formatRupiah(d.masuk)}<br/>Kas keluar: ${formatRupiah(d.keluar)}<br/>Selisih: ${formatRupiah(d.masuk - d.keluar)}`);
+      };
+      const hideTip = () => {
+        inRect.setAttribute('opacity', '0.92');
+        outRect.setAttribute('opacity', '0.85');
+        hideTooltip(tip);
+      };
+      hit.addEventListener('mouseenter', showTip);
+      hit.addEventListener('focus', showTip);
+      hit.addEventListener('mouseleave', hideTip);
+      hit.addEventListener('blur', hideTip);
+      svg.append(hit);
     });
+
+    box.replaceChildren(svg);
   };
 
-  draw(-1);
-
-  canvas.onmousemove = (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const found = hitZones.find((z) => x >= z.x1 && x <= z.x2);
-    if (found && tooltip) {
-      draw(found.idx);
-      const surplus = found.item.masuk - found.item.keluar;
-      tooltip.innerHTML = `
-        <strong>Bulan ${found.item.label}</strong><br/>
-        Kas Masuk: ${formatRupiah(found.item.masuk)}<br/>
-        Kas Keluar: ${formatRupiah(found.item.keluar)}<br/>
-        Surplus Bersih: ${formatRupiah(surplus)}
-      `;
-      tooltip.style.left = `${Math.min(x + 12, rect.width - 190)}px`;
-      tooltip.style.top = `${Math.max(y - 72, 8)}px`;
-      tooltip.classList.add('chart-tooltip--visible');
-    }
-  };
-
-  canvas.onmouseleave = () => {
-    draw(-1);
-    if (tooltip) tooltip.classList.remove('chart-tooltip--visible');
-  };
+  observeResize(box, draw);
 }
 
-/**
- * Grafik Donut Interaktif: Komposisi Portofolio Dana Koperasi
- */
-export function renderPortfolioDonut(canvasId, tooltipId, members) {
-  const canvas = document.getElementById(canvasId);
-  const tooltip = document.getElementById(tooltipId);
-  if (!canvas || !(canvas instanceof HTMLCanvasElement)) return;
+/* --------------------------------------------------------------------------
+   Donut: komposisi portofolio
+   -------------------------------------------------------------------------- */
+export function renderPortfolioDonut(containerId, tooltipId, segments = []) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  const tip = tooltipFor(tooltipId);
 
-  const pokok = members.reduce((sum, m) => sum + (m.simpananPokok || 0), 0);
-  const wajib = members.reduce((sum, m) => sum + (m.simpananWajib || 0), 0);
-  const sukarela = members.reduce((sum, m) => sum + (m.simpananSukarela || 0), 0);
-  const pinjaman = members.reduce((sum, m) => sum + (m.totalPinjamanAktif || 0), 0);
-
-  const segments = [
-    { label: 'Simpanan Pokok', value: pokok, color: '#1e5aa8' },
-    { label: 'Simpanan Wajib', value: wajib, color: '#004287' },
-    { label: 'Simpanan Sukarela', value: sukarela, color: '#006e2b' },
-    { label: 'Pinjaman Disalurkan', value: pinjaman, color: '#d97706' },
-  ];
-
-  const total = segments.reduce((acc, s) => acc + s.value, 0) || 1;
-  const arcMeta = [];
-
-  const draw = (hoverIdx = -1) => {
-    const { ctx, width, height } = setupCanvas(canvas);
-    if (!ctx) return;
-
-    ctx.clearRect(0, 0, width, height);
-    arcMeta.length = 0;
-
+  const draw = () => {
+    const width = box.clientWidth || 320;
+    const height = box.clientHeight || 260;
     const cx = width / 2;
     const cy = height / 2;
-    const outerR = Math.min(width, height) * 0.38;
-    const innerR = outerR * 0.6;
+    const outerR = Math.min(width, height) * 0.36;
+    const innerR = outerR * 0.62;
+    const total = segments.reduce((a, s) => a + s.value, 0);
 
-    let startAngle = -Math.PI / 2;
-    segments.forEach((seg, idx) => {
-      const slice = (seg.value / total) * Math.PI * 2;
-      const endAngle = startAngle + slice;
-      const radiusOffset = hoverIdx === idx ? 6 : 0;
+    const svg = svgEl('svg', { width: '100%', height: '100%', viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Komposisi portofolio dana koperasi' });
 
-      ctx.beginPath();
-      ctx.arc(cx, cy, outerR + radiusOffset, startAngle, endAngle);
-      ctx.arc(cx, cy, innerR, endAngle, startAngle, true);
-      ctx.closePath();
-      ctx.fillStyle = seg.color;
-      ctx.fill();
-
-      arcMeta.push({ idx, startAngle, endAngle, seg });
-      startAngle = endAngle;
-    });
-
-    // Center text
-    const activeSeg = hoverIdx >= 0 ? segments[hoverIdx] : null;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#737782';
-    ctx.font = '600 11px Inter, sans-serif';
-    ctx.fillText(activeSeg ? activeSeg.label : 'Total Portofolio', cx, cy - 8);
-
-    ctx.fillStyle = '#151c27';
-    ctx.font = '700 14px Inter, sans-serif';
-    const displayVal = activeSeg ? activeSeg.value : total;
-    ctx.fillText(formatRupiah(displayVal), cx, cy + 12);
-  };
-
-  draw(-1);
-
-  canvas.onmousemove = (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const cx = rect.width / 2;
-    const cy = rect.height / 2;
-    const dx = x - cx;
-    const dy = y - cy;
-    const dist = Math.hypot(dx, dy);
-    const outerR = Math.min(rect.width, rect.height) * 0.4;
-    const innerR = outerR * 0.58;
-
-    if (dist >= innerR && dist <= outerR + 8) {
-      let angle = Math.atan2(dy, dx);
-      if (angle < -Math.PI / 2) angle += Math.PI * 2;
-      const hit = arcMeta.find((a) => angle >= a.startAngle && angle <= a.endAngle);
-      if (hit && tooltip) {
-        draw(hit.idx);
-        const pct = ((hit.seg.value / total) * 100).toFixed(1);
-        tooltip.innerHTML = `<strong>${hit.seg.label}</strong><br/>${formatRupiah(hit.seg.value)} (${pct}%)`;
-        tooltip.style.left = `${Math.min(x + 12, rect.width - 170)}px`;
-        tooltip.style.top = `${Math.max(y - 54, 8)}px`;
-        tooltip.classList.add('chart-tooltip--visible');
-        return;
-      }
+    if (total <= 0) {
+      svg.append(svgEl('circle', { cx, cy, r: (outerR + innerR) / 2, fill: 'none', stroke: 'var(--border)', 'stroke-width': outerR - innerR }));
+    } else {
+      let angle = -Math.PI / 2;
+      segments.forEach((seg) => {
+        if (seg.value <= 0) return;
+        const slice = (seg.value / total) * Math.PI * 2;
+        const end = angle + slice;
+        const large = slice > Math.PI ? 1 : 0;
+        const x1 = cx + outerR * Math.cos(angle);
+        const y1 = cy + outerR * Math.sin(angle);
+        const x2 = cx + outerR * Math.cos(end);
+        const y2 = cy + outerR * Math.sin(end);
+        const x3 = cx + innerR * Math.cos(end);
+        const y3 = cy + innerR * Math.sin(end);
+        const x4 = cx + innerR * Math.cos(angle);
+        const y4 = cy + innerR * Math.sin(angle);
+        const path = svgEl('path', {
+          d: `M${x1},${y1} A${outerR},${outerR} 0 ${large} 1 ${x2},${y2} L${x3},${y3} A${innerR},${innerR} 0 ${large} 0 ${x4},${y4} Z`,
+          fill: seg.color,
+          stroke: 'var(--surface)',
+          'stroke-width': 1.5,
+        });
+        path.style.transition = 'opacity .15s';
+        path.addEventListener('mouseenter', () => {
+          path.setAttribute('opacity', '0.8');
+          showTooltip(tip, width / 2 - 60, 4, `<strong>${escapeHtml(seg.label)}</strong><br/>${formatRupiah(seg.value)} (${((seg.value / total) * 100).toFixed(1)}%)`);
+        });
+        path.addEventListener('mouseleave', () => {
+          path.setAttribute('opacity', '1');
+          hideTooltip(tip);
+        });
+        svg.append(path);
+        angle = end;
+      });
     }
-    draw(-1);
-    if (tooltip) tooltip.classList.remove('chart-tooltip--visible');
+
+    const t1 = svgEl('text', { x: cx, y: cy - 4, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--text-subtle)', 'font-weight': 600 });
+    t1.textContent = 'Total portofolio';
+    const t2 = svgEl('text', { x: cx, y: cy + 13, 'text-anchor': 'middle', 'font-size': 12.5, fill: 'var(--text)', 'font-weight': 800 });
+    t2.textContent = formatCompactRupiah(total);
+    svg.append(t1, t2);
+
+    box.replaceChildren(svg);
   };
 
-  canvas.onmouseleave = () => {
-    draw(-1);
-    if (tooltip) tooltip.classList.remove('chart-tooltip--visible');
-  };
+  observeResize(box, draw);
 }
 
-/**
- * Grafik Tren Pertumbuhan Simpanan & Kolektibilitas (untuk halaman Laporan)
- */
-export function renderGrowthLineChart(canvasId, tooltipId) {
-  const canvas = document.getElementById(canvasId);
-  const tooltip = document.getElementById(tooltipId);
-  if (!canvas || !(canvas instanceof HTMLCanvasElement)) return;
+/* --------------------------------------------------------------------------
+   Line chart: tren simpanan kumulatif
+   -------------------------------------------------------------------------- */
+export function renderGrowthLineChart(containerId, tooltipId, points = []) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  const tip = tooltipFor(tooltipId);
 
-  const points = [
-    { label: 'Apr', simpanan: 48200000, lancarPct: 94.5 },
-    { label: 'Mei', simpanan: 51400000, lancarPct: 95.2 },
-    { label: 'Jun', simpanan: 54900000, lancarPct: 96.0 },
-    { label: 'Jul', simpanan: 58300000, lancarPct: 95.8 },
-    { label: 'Agu', simpanan: 62100000, lancarPct: 96.7 },
-    { label: 'Sep', simpanan: 66950000, lancarPct: 97.4 },
-  ];
+  const draw = () => {
+    const width = box.clientWidth || 560;
+    const height = box.clientHeight || 220;
+    const pad = { top: 16, right: 16, bottom: 28, left: 52 };
+    const w = Math.max(160, width - pad.left - pad.right);
+    const h = Math.max(100, height - pad.top - pad.bottom);
+    const maxVal = Math.max(1, ...points.map((p) => p.value)) * 1.12;
 
-  const coords = [];
-
-  const draw = (hoverIdx = -1) => {
-    const { ctx, width, height } = setupCanvas(canvas);
-    if (!ctx) return;
-
-    ctx.clearRect(0, 0, width, height);
-    coords.length = 0;
-
-    const padLeft = 58;
-    const padRight = 24;
-    const padTop = 24;
-    const padBottom = 32;
-    const chartW = width - padLeft - padRight;
-    const chartH = height - padTop - padBottom;
-    const maxVal = 75000000;
-
-    ctx.strokeStyle = '#e7eefe';
-    ctx.fillStyle = '#737782';
-    ctx.font = '11px Inter, sans-serif';
-    ctx.textAlign = 'right';
+    const svg = svgEl('svg', { width: '100%', height: '100%', viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Tren kumulatif simpanan anggota' });
 
     for (let i = 0; i <= 3; i++) {
-      const y = padTop + chartH - (chartH / 3) * i;
-      const valM = Math.round(((maxVal / 3) * i) / 1000000);
-      ctx.beginPath();
-      ctx.moveTo(padLeft, y);
-      ctx.lineTo(width - padRight, y);
-      ctx.stroke();
-      ctx.fillText(`${valM} jt`, padLeft - 8, y + 4);
+      const y = pad.top + h - (h / 3) * i;
+      svg.append(svgEl('line', { x1: pad.left, y1: y, x2: width - pad.right, y2: y, stroke: 'var(--border)', 'stroke-width': 1 }));
+      const label = svgEl('text', { x: pad.left - 8, y: y + 3.5, 'text-anchor': 'end', 'font-size': 9.5, fill: 'var(--text-subtle)' });
+      label.textContent = formatCompactRupiah((maxVal / 3) * i);
+      svg.append(label);
     }
 
-    points.forEach((pt, idx) => {
-      const x = padLeft + (chartW / (points.length - 1)) * idx;
-      const y = padTop + chartH - (pt.simpanan / maxVal) * chartH;
-      coords.push({ idx, x, y, pt });
-    });
-
-    // Area gradient fill
-    const grad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
-    grad.addColorStop(0, 'rgba(0, 66, 135, 0.22)');
-    grad.addColorStop(1, 'rgba(0, 66, 135, 0.01)');
-
-    ctx.beginPath();
-    coords.forEach((c, i) => {
-      if (i === 0) ctx.moveTo(c.x, c.y);
-      else ctx.lineTo(c.x, c.y);
-    });
-    ctx.lineTo(coords[coords.length - 1].x, padTop + chartH);
-    ctx.lineTo(coords[0].x, padTop + chartH);
-    ctx.closePath();
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    // Line stroke
-    ctx.beginPath();
-    coords.forEach((c, i) => {
-      if (i === 0) ctx.moveTo(c.x, c.y);
-      else ctx.lineTo(c.x, c.y);
-    });
-    ctx.strokeStyle = '#004287';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    // Points & Labels
-    coords.forEach((c) => {
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, hoverIdx === c.idx ? 7 : 5, 0, Math.PI * 2);
-      ctx.fillStyle = hoverIdx === c.idx ? '#006e2b' : '#ffffff';
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#004287';
-      ctx.stroke();
-
-      ctx.fillStyle = '#424751';
-      ctx.font = '500 11px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(c.pt.label, c.x, height - 10);
-    });
-  };
-
-  draw(-1);
-
-  canvas.onmousemove = (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    let nearest = null;
-    let minDist = 42;
-    coords.forEach((c) => {
-      const d = Math.abs(x - c.x);
-      if (d < minDist) {
-        minDist = d;
-        nearest = c;
-      }
-    });
-    if (nearest && tooltip) {
-      draw(nearest.idx);
-      tooltip.innerHTML = `
-        <strong>${nearest.pt.label} 2025</strong><br/>
-        Akumulasi Simpanan: ${formatRupiah(nearest.pt.simpanan)}<br/>
-        Kolektibilitas Lancar: ${nearest.pt.lancarPct}%
-      `;
-      tooltip.style.left = `${Math.min(nearest.x + 12, rect.width - 190)}px`;
-      tooltip.style.top = `${Math.max(y - 56, 8)}px`;
-      tooltip.classList.add('chart-tooltip--visible');
+    if (!points.length) {
+      box.replaceChildren(svg);
+      return;
     }
+
+    const coords = points.map((p, i) => ({
+      x: pad.left + (points.length === 1 ? w / 2 : (w / (points.length - 1)) * i),
+      y: pad.top + h - (p.value / maxVal) * h,
+      p,
+    }));
+
+    const line = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x},${c.y}`).join(' ');
+    const area = `${line} L${coords[coords.length - 1].x},${pad.top + h} L${coords[0].x},${pad.top + h} Z`;
+
+    const defs = svgEl('defs');
+    const grad = svgEl('linearGradient', { id: `${containerId}-grad`, x1: 0, y1: 0, x2: 0, y2: 1 });
+    grad.append(svgEl('stop', { offset: '0%', 'stop-color': 'var(--primary)', 'stop-opacity': 0.28 }));
+    grad.append(svgEl('stop', { offset: '100%', 'stop-color': 'var(--primary)', 'stop-opacity': 0.02 }));
+    defs.append(grad);
+    svg.append(defs);
+
+    svg.append(svgEl('path', { d: area, fill: `url(#${containerId}-grad)` }));
+    svg.append(svgEl('path', { d: line, fill: 'none', stroke: 'var(--primary)', 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+
+    coords.forEach((c) => {
+      const dot = svgEl('circle', { cx: c.x, cy: c.y, r: 4, fill: 'var(--surface)', stroke: 'var(--primary)', 'stroke-width': 2.5 });
+      svg.append(dot);
+
+      const label = svgEl('text', { x: c.x, y: height - 8, 'text-anchor': 'middle', 'font-size': 10, fill: 'var(--text-subtle)' });
+      label.textContent = c.p.label;
+      svg.append(label);
+
+      const hit = svgEl('rect', { x: c.x - 18, y: pad.top, width: 36, height: h, fill: 'transparent', tabindex: 0, role: 'button', 'aria-label': `${c.p.label}: ${formatRupiah(c.p.value)}` });
+      const show = () => {
+        dot.setAttribute('r', 6);
+        showTooltip(tip, c.x - 40, c.y - 50, `<strong>${escapeHtml(c.p.label)}</strong><br/>Simpanan kumulatif: ${formatRupiah(c.p.value)}`);
+      };
+      const hide = () => {
+        dot.setAttribute('r', 4);
+        hideTooltip(tip);
+      };
+      hit.addEventListener('mouseenter', show);
+      hit.addEventListener('focus', show);
+      hit.addEventListener('mouseleave', hide);
+      hit.addEventListener('blur', hide);
+      svg.append(hit);
+    });
+
+    box.replaceChildren(svg);
   };
 
-  canvas.onmouseleave = () => {
-    draw(-1);
-    if (tooltip) tooltip.classList.remove('chart-tooltip--visible');
-  };
-}
-
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + w - radius, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-  ctx.lineTo(x + w, y + h);
-  ctx.lineTo(x, y + h);
-  ctx.lineTo(x, y + radius);
-  ctx.quadraticCurveTo(x, y, x + radius, y);
-  ctx.closePath();
-  ctx.fill();
+  observeResize(box, draw);
 }

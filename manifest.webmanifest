@@ -1,0 +1,31 @@
+{
+  "name": "KopKita - Sistem Informasi Koperasi Simpan Pinjam",
+  "short_name": "KopKita",
+  "description": "Panel pengurus dan portal anggota KSP Sejahtera Utama: simpanan, pinjaman, angsuran, akuntansi, dan laporan.",
+  "lang": "id",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f5f9",
+  "theme_color": "#004287",
+  "icons": [
+    {
+      "src": "./assets/img/logo-kopkita.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/img/logo-kopkita.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Dashboard", "url": "./pages/dashboard.html" },
+    { "name": "Simpanan", "url": "./pages/simpanan.html" },
+    { "name": "Laporan", "url": "./pages/laporan.html" }
+  ]
+}
